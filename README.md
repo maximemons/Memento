@@ -1,6 +1,6 @@
 # Memento
 
-Le temps qui passe, en cases. Memento est une micro-application web légère et auto-hébergée qui montre où l’on en est : dans la semaine, dans l’année, dans une vie de 80 ans (en semaines ou jour par jour). Pensée pour le téléphone, installable comme une appli (PWA). Fichiers statiques et service worker, sans serveur, sans compte, sans compilation : tout se passe dans le navigateur et fonctionne hors ligne.
+Le temps qui passe, en cases. Memento est une micro-application web légère et auto-hébergée qui montre où l’on en est : dans la semaine, dans l’année, dans une vie entière (83 ans par défaut, réglable ; en semaines ou jour par jour). Pensée pour le téléphone, installable comme une appli (PWA). Fichiers statiques et service worker, sans serveur, sans compte, sans compilation : tout se passe dans le navigateur et fonctionne hors ligne.
 
 ## Les échelles
 
@@ -10,9 +10,9 @@ On passe d’une échelle à l’autre en **pinçant l’écran**, n’importe o
 | ------------ | --------------------------------------- | ----------------------------------------------------------------- |
 | **Mois**     | les 12 mois de l’année                  | mois en cours rempli au prorata, jours restants                   |
 | **Semaines** | les 52 ou 53 semaines ISO de l’année    | *vue par défaut* : semaine en cours, écoulées, restantes          |
-| **Années**   | 80 cases, une par année de vie          | âge, prochain anniversaire, part des 80 ans                       |
-| **Vie en semaines** | 80 × 52 = 4 160 semaines depuis la naissance | semaines vécues, semaines jusqu’à 80 ans              |
-| **Vie en jours**    | ≈ 29 220 jours depuis la naissance, une bande par année | jours vécus, jours jusqu’à 80 ans, prochain millier de jours |
+| **Années**   | une case par année de vie (83 par défaut) | âge, prochain anniversaire, part de la vie                      |
+| **Vie en semaines** | 52 semaines par année de vie (83 × 52 = 4 316 par défaut) | semaines vécues, semaines restantes      |
+| **Vie en jours**    | chaque jour depuis la naissance (≈ 30 315 par défaut), une bande par année | jours vécus, jours restants, prochain millier de jours |
 
 `+` rapproche (vers Mois), `−` élargit (vers Vie en jours). L’échelle choisie est retenue et se retrouve dans l’adresse (`#mois`, `#semaines`, `#annees`, `#vie`, `#jours`).
 
@@ -33,6 +33,7 @@ Toucher une case ouvre son détail : dates, état (« écoulé il y a 3 semaines
 
 ## Réglages (icône ⚙︎)
 
+- **Âge maximal** : la durée de vie représentée dans les vues Années, Vie en semaines et Vie en jours, de 20 à 120 ans. Par défaut **83 ans**, l’âge moyen de décès d’un homme sportif en France : espérance de vie des hommes à la naissance de 80,3 ans en 2025 (Insee, bilan démographique 2025), plus 2,9 ans en moyenne chez les hommes physiquement actifs (Reimers, Knapp et Reimers, *Does Physical Activity Increase Life Expectancy?*, J Aging Res, 2012). Un bouton remet la valeur par défaut. Il s’agit d’un ordre de grandeur, pas d’une prédiction individuelle.
 - **Date de naissance** : demandée au premier lancement (on peut passer), modifiable à tout moment. Sans elle, les vues Années, Vie en semaines et Vie en jours invitent à la saisir.
 - **Tous les jalons** : liste et suppression.
 - **Sauvegarde** : export / import d’un fichier JSON, pour garder ses données ou les passer sur un autre appareil (le cache du navigateur peut être vidé).
@@ -104,6 +105,6 @@ icons/                   icônes de l’appli et badge
 Données du navigateur (`localStorage`) :
 
 ```
-memento:prefs        { birthDate: "AAAA-MM-JJ" | null, zoom: "mois" | "semaines" | "annees" | "vie" | "jours", hintSeen, welcomed }
+memento:prefs        { birthDate: "AAAA-MM-JJ" | null, lifeYears: 20…120 (83), zoom: "mois" | "semaines" | "annees" | "vie" | "jours", hintSeen, welcomed }
 memento:milestones   [{ id, date: "AAAA-MM-JJ", label, createdAt }]  (500 au plus)
 ```

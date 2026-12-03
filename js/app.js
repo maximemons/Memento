@@ -2,9 +2,11 @@
  * Memento — application.
  *
  * Cinq échelles, de la plus large à la plus proche :
- *   jours    → 80 ans jour par jour depuis la naissance (≈ 29 220 cases, dessinées sur un canvas)
- *   vie      → 80 ans × 52 semaines depuis la naissance
- *   annees   → 80 cases, une par année de vie
+ *   jours    → toute la vie jour par jour depuis la naissance (≈ 30 000 cases, dessinées sur un canvas)
+ *   vie      → toute la vie × 52 semaines par an depuis la naissance
+ *   annees   → une case par année de vie
+ *
+ * « Toute la vie » = l'âge maximal réglable (83 ans par défaut, voir time-core.js).
  *   semaines → l'année en cours, semaine ISO par semaine (vue par défaut)
  *   mois     → les 12 mois de l'année en cours
  */
@@ -38,6 +40,7 @@ let model = null; // vue en cours (cases, textes)
 let openCell = null; // case affichée dans le détail
 
 const birth = () => T.parseISODate(store.prefs().birthDate);
+const lifeYears = () => T.clampLifeYears(store.prefs().lifeYears);
 
 /* ==========================================================================
    Construction des vues
@@ -57,9 +60,9 @@ function yearProgress(now) {
   return { value: (doy + T.dayFraction(now)) / diy, left: diy - doy - 1, y };
 }
 
-function lifeSpan(b) {
+function lifeSpan(b, L) {
   const start = T.dayNum(b);
-  const end = T.dayNum(T.addYears(b, T.LIFE_YEARS)) - 1;
+  const end = T.dayNum(T.addYears(b, L)) - 1;
   return { start, end };
 }
 
@@ -125,17 +128,18 @@ function buildSemaines(now) {
 function lifeHeader(now, b) {
   const t = T.dayNum(now);
   const age = T.ageAt(b, now);
-  const span = lifeSpan(b);
+  const L = lifeYears();
+  const span = lifeSpan(b, L);
   const value = Math.min(1, (t - span.start + T.dayFraction(now)) / (span.end - span.start + 1));
   const nextBday = T.dayNum(T.addYears(b, age + 1)) - t;
-  return { t, age, span, value, nextBday };
+  return { t, age, span, value, nextBday, L };
 }
 
 function buildAnnees(now, b) {
   const h = lifeHeader(now, b), frac = T.dayFraction(now);
   const cells = [];
   const rowLabels = {};
-  for (let k = 0; k < T.LIFE_YEARS; k++) {
+  for (let k = 0; k < h.L; k++) {
     const sd = T.addYears(b, k), ed = T.addYears(b, k + 1);
     const start = T.dayNum(sd), end = T.dayNum(ed) - 1;
     cells.push({
@@ -146,14 +150,14 @@ function buildAnnees(now, b) {
     });
     if (k % 10 === 0) rowLabels[k] = String(k);
   }
-  const over = h.age >= T.LIFE_YEARS;
+  const over = h.age >= h.L;
   return {
     kicker: "La vie · les années",
-    headline: `${h.age} ans`, sub: over ? "au-delà des 80" : `année ${h.age + 1} sur 80`,
-    progress: { value: h.value, label: `${T.pct(h.value)} des 80 ans · prochain anniversaire dans ${T.plural(h.nextBday, "jour", "jours")}` },
+    headline: `${h.age} ans`, sub: over ? `au-delà des ${h.L}` : `année ${h.age + 1} sur ${h.L}`,
+    progress: { value: h.value, label: `${T.pct(h.value)} des ${h.L} ans · prochain anniversaire dans ${T.plural(h.nextBday, "jour", "jours")}` },
     stats: [
       [T.n(h.age), "années vécues"],
-      [T.n(Math.max(0, T.LIFE_YEARS - h.age - 1)), "années pleines jusqu’à 80"],
+      [T.n(Math.max(0, h.L - h.age - 1)), `années pleines jusqu’à ${h.L}`],
       [T.n(h.nextBday), "jours avant ton anniversaire"],
     ],
     cols: 10, rowLabels, cells,
@@ -166,7 +170,7 @@ function buildVie(now, b) {
   const rowLabels = {};
   let lived = 0;
   let current = null;
-  for (let k = 0; k < T.LIFE_YEARS; k++) {
+  for (let k = 0; k < h.L; k++) {
     const bk = T.dayNum(T.addYears(b, k));
     const bk1 = T.dayNum(T.addYears(b, k + 1));
     for (let w = 0; w < T.LIFE_WEEKS_PER_YEAR; w++) {
@@ -183,14 +187,14 @@ function buildVie(now, b) {
     }
     if (k % 10 === 0) rowLabels[k * T.LIFE_WEEKS_PER_YEAR] = String(k);
   }
-  const total = T.LIFE_YEARS * T.LIFE_WEEKS_PER_YEAR;
+  const total = h.L * T.LIFE_WEEKS_PER_YEAR;
   return {
-    kicker: "La vie · 80 ans en semaines",
+    kicker: `La vie · ${h.L} ans en semaines`,
     headline: `${T.n(lived)} semaines`, sub: `vécues sur ${T.n(total)}`,
-    progress: { value: h.value, label: `${T.pct(h.value)} des 80 ans · ${T.n(h.t - h.span.start)} jours vécus` },
+    progress: { value: h.value, label: `${T.pct(h.value)} des ${h.L} ans · ${T.n(h.t - h.span.start)} jours vécus` },
     stats: [
-      [T.n(Math.max(0, total - lived - (current ? 1 : 0))), "semaines jusqu’à 80 ans"],
-      [current ? `${current.w + 1}` : "—", current ? `semaine de tes ${current.k} ans` : "au-delà des 80 ans"],
+      [T.n(Math.max(0, total - lived - (current ? 1 : 0))), `semaines jusqu’à ${h.L} ans`],
+      [current ? `${current.w + 1}` : "—", current ? `semaine de tes ${current.k} ans` : `au-delà des ${h.L} ans`],
       [T.n(h.age), "ans"],
     ],
     cols: T.LIFE_WEEKS_PER_YEAR, rowLabels, cells,
@@ -203,7 +207,7 @@ function buildJours(now, b) {
   const years = []; // index de la première case de chaque année de vie
   let lived = 0;
   let current = null;
-  for (let k = 0; k < T.LIFE_YEARS; k++) {
+  for (let k = 0; k < h.L; k++) {
     const bk = T.dayNum(T.addYears(b, k));
     const bk1 = T.dayNum(T.addYears(b, k + 1));
     years.push(cells.length);
@@ -221,12 +225,12 @@ function buildJours(now, b) {
   const yearLen = current ? (years[current.k + 1] ?? total) - years[current.k] : 0;
   return {
     canvas: true,
-    kicker: "La vie · 80 ans en jours",
+    kicker: `La vie · ${h.L} ans en jours`,
     headline: `${T.n(lived)} jours`, sub: `vécus sur ${T.n(total)}`,
-    progress: { value: h.value, label: `${T.pct(h.value)} des 80 ans · aujourd’hui, ton ${T.n(dayNo)}ᵉ jour` },
+    progress: { value: h.value, label: `${T.pct(h.value)} des ${h.L} ans · aujourd’hui, ton ${T.n(dayNo)}ᵉ jour` },
     stats: [
-      [T.n(Math.max(0, total - lived - (current ? 1 : 0))), "jours jusqu’à 80 ans"],
-      current ? [`${current.d + 1}`, `jour de tes ${current.k} ${current.k > 1 ? "ans" : "an"}, sur ${yearLen}`] : ["—", "au-delà des 80 ans"],
+      [T.n(Math.max(0, total - lived - (current ? 1 : 0))), `jours jusqu’à ${h.L} ans`],
+      current ? [`${current.d + 1}`, `jour de tes ${current.k} ${current.k > 1 ? "ans" : "an"}, sur ${yearLen}`] : ["—", `au-delà des ${h.L} ans`],
       [T.n(nextK - dayNo), `jours avant ton ${T.n(nextK)}ᵉ jour (${T.shortDate(nextKDate)} ${nextKDate.getFullYear()})`],
     ],
     years, cells,
@@ -358,7 +362,7 @@ function drawCanvas() {
   const size = pitch - gap;
   const yearGap = Math.max(2, pitch * 0.9);
   const bandH = JOURS_ROWS * pitch + yearGap;
-  const H = Math.ceil(T.LIFE_YEARS * bandH);
+  const H = Math.ceil(model.years.length * bandH);
   const dpr = Math.min(3, window.devicePixelRatio || 1);
 
   canvas.style.height = `${H}px`;
@@ -410,7 +414,7 @@ function drawCanvas() {
   ctx.font = `10px ${col("--font-text")}`;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  for (let k = 0; k < T.LIFE_YEARS; k += 10) ctx.fillText(String(k), labW - 6, k * bandH + (JOURS_ROWS * pitch) / 2);
+  for (let k = 0; k < years.length; k += 10) ctx.fillText(String(k), labW - 6, k * bandH + (JOURS_ROWS * pitch) / 2);
 
   geo = { labW, pitch, bandH };
 }
@@ -591,6 +595,9 @@ function fillSettings() {
   const p = store.prefs();
   $("#birthInput").value = p.birthDate || "";
   $("#birthInput").max = today();
+  $("#lifeInput").value = lifeYears();
+  $("#lifeInput").min = T.LIFE_YEARS_MIN;
+  $("#lifeInput").max = T.LIFE_YEARS_MAX;
   $("#allMilestones").innerHTML = store.getMilestones().map(msItem).join("");
 }
 
@@ -629,6 +636,24 @@ $("#birthInput").addEventListener("change", (e) => {
   render();
   toast("Date de naissance enregistrée");
 });
+
+function setLifeYears(v) {
+  const L = T.clampLifeYears(v);
+  $("#lifeInput").value = L;
+  if (L === lifeYears()) return;
+  store.setPrefs({ lifeYears: L });
+  render();
+  toast(`Âge maximal : ${L} ans`);
+}
+$("#lifeInput").addEventListener("change", (e) => {
+  const raw = e.target.value.trim();
+  if (!raw) { e.target.value = lifeYears(); return; }
+  const v = Number(raw);
+  if (!Number.isFinite(v)) { e.target.value = lifeYears(); toast("Âge invalide"); return; }
+  if (v < T.LIFE_YEARS_MIN || v > T.LIFE_YEARS_MAX) toast(`Entre ${T.LIFE_YEARS_MIN} et ${T.LIFE_YEARS_MAX} ans`);
+  setLifeYears(v);
+});
+$("#lifeReset").addEventListener("click", () => setLifeYears(T.LIFE_YEARS_DEFAULT));
 
 $("#exportBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(store.exportData(), null, 2)], { type: "application/json" });

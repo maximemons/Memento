@@ -7,7 +7,22 @@
  */
 
 export const DAY_MS = 86400000;
-export const LIFE_YEARS = 80;
+/**
+ * Âge maximal par défaut : âge moyen de décès d'un homme sportif en France.
+ * Espérance de vie des hommes à la naissance en 2025 : 80,3 ans (Insee, bilan démographique 2025),
+ * + 2,9 ans en moyenne pour les hommes physiquement actifs (Reimers et al., J Aging Res 2012) ≈ 83 ans.
+ * Réglable dans les réglages, entre LIFE_YEARS_MIN et LIFE_YEARS_MAX.
+ */
+export const LIFE_YEARS_DEFAULT = 83;
+export const LIFE_YEARS_MIN = 20;
+export const LIFE_YEARS_MAX = 120;
+
+/** Âge maximal valide (entier borné), ou la valeur par défaut. */
+export function clampLifeYears(v) {
+  const x = Math.round(Number(v));
+  if (!Number.isFinite(x) || v === null || v === "") return LIFE_YEARS_DEFAULT;
+  return Math.max(LIFE_YEARS_MIN, Math.min(LIFE_YEARS_MAX, x));
+}
 export const LIFE_WEEKS_PER_YEAR = 52;
 
 /* ---------- Jours ---------- */

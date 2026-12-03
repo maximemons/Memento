@@ -37,6 +37,7 @@ export class Store {
     return {
       birthDate: null, // "AAAA-MM-JJ"
       zoom: "semaines", // mois | semaines | annees | vie | jours
+      lifeYears: 83, // âge maximal des vues de vie (voir LIFE_YEARS_DEFAULT)
       hintSeen: false,
       ...readJSON(LS.prefs, {}),
     };
@@ -70,8 +71,8 @@ export class Store {
   /* ---------- Sauvegarde ---------- */
 
   exportData() {
-    const { birthDate, zoom } = this.prefs();
-    return { app: "memento", version: 1, exportedAt: new Date().toISOString(), prefs: { birthDate, zoom }, milestones: this.getMilestones() };
+    const { birthDate, zoom, lifeYears } = this.prefs();
+    return { app: "memento", version: 1, exportedAt: new Date().toISOString(), prefs: { birthDate, zoom, lifeYears }, milestones: this.getMilestones() };
   }
 
   importData(data) {
@@ -83,8 +84,10 @@ export class Store {
       .slice(0, MAX_MILESTONES)
       .map((m) => ({ id: newId(), date: m.date, label: String(m.label).trim().slice(0, 80), createdAt: Date.now() }));
     const birthDate = data.prefs && isISODate(data.prefs.birthDate) ? data.prefs.birthDate : this.prefs().birthDate;
+    const ly = Number(data.prefs?.lifeYears);
+    const lifeYears = Number.isInteger(ly) && ly >= 20 && ly <= 120 ? ly : this.prefs().lifeYears;
     writeJSON(LS.milestones, milestones);
-    this.setPrefs({ birthDate });
+    this.setPrefs({ birthDate, lifeYears });
     return milestones.length;
   }
 

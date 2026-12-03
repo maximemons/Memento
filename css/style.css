@@ -254,12 +254,16 @@ button.c:active { transform: scale(.94); }
 /* ---------- Champs ---------- */
 
 .field { display: grid; gap: 6px; font-size: .85rem; color: var(--ink-2); }
-input[type="date"], input[type="text"] {
+input[type="date"], input[type="text"], input[type="number"] {
   width: 100%; min-height: 46px; padding: 0 14px;
   border: 1px solid var(--line); border-radius: var(--r-field); background: var(--bg); color: var(--ink);
   font-size: 1rem;
 }
 input:focus { outline: none; border-color: var(--now); }
+.life-row { display: flex; align-items: center; gap: 10px; }
+.life-row input { width: 96px; flex: none; font-variant-numeric: tabular-nums; }
+.life-row .unit { color: var(--ink); font-size: 1rem; }
+.life-row .btn { margin-left: auto; }
 ::-webkit-calendar-picker-indicator { filter: invert(.8); cursor: pointer; }
 
 /* ---------- Dialogues ---------- */

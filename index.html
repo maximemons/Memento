@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Memento</title>
-  <meta name="description" content="Le temps qui passe, en cases : semaines de l’année, mois, années et vie entière sur 80 ans, en semaines ou en jours.">
+  <meta name="description" content="Le temps qui passe, en cases : semaines de l’année, mois, années et vie entière, en semaines ou en jours.">
   <meta name="theme-color" content="#0B0C0E">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -121,7 +121,19 @@
           <span>Date de naissance</span>
           <input type="date" id="birthInput" min="1900-01-01">
         </label>
-        <p class="muted">Sert aux vues Années, Vie en semaines et Vie en jours (80 ans). Elle reste dans ce navigateur : rien n’est envoyé sur Internet.</p>
+        <p class="muted">Sert aux vues Années, Vie en semaines et Vie en jours. Elle reste dans ce navigateur : rien n’est envoyé sur Internet.</p>
+      </section>
+
+      <section>
+        <label class="field" for="lifeInput">
+          <span>Âge maximal</span>
+          <span class="life-row">
+            <input type="number" id="lifeInput" inputmode="numeric" min="20" max="120" step="1" required>
+            <span class="unit">ans</span>
+            <button class="btn small ghost" id="lifeReset" type="button">Par défaut (83)</button>
+          </span>
+        </label>
+        <p class="muted">Durée de vie représentée dans les vues Années, Vie en semaines et Vie en jours. Par défaut, 83 ans : l’âge moyen de décès d’un homme sportif en France (espérance de vie des hommes de 80,3 ans selon l’Insee en 2025, plus environ 3 ans pour une activité physique régulière).</p>
       </section>
 
       <section>
@@ -151,7 +163,7 @@
     <form class="dialog-body" id="welcomeForm" method="dialog">
       <img src="favicon.svg" alt="" width="44" height="44">
       <h2 id="welTitle">Bienvenue dans Memento</h2>
-      <p class="muted">Le temps qui passe, en cases. Pour situer ta vie sur 80 ans, indique ta date de naissance — tu pourras la changer à tout moment depuis les réglages.</p>
+      <p class="muted">Le temps qui passe, en cases. Pour situer ta vie (83 ans par défaut, réglable), indique ta date de naissance — tu pourras la changer à tout moment depuis les réglages.</p>
       <label class="field" for="welcomeBirth">
         <span>Date de naissance</span>
         <input type="date" id="welcomeBirth" min="1900-01-01">
