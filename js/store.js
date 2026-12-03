@@ -36,7 +36,7 @@ export class Store {
   prefs() {
     return {
       birthDate: null, // "AAAA-MM-JJ"
-      zoom: "semaines", // mois | semaines | annees | vie
+      zoom: "semaines", // mois | semaines | annees | vie | jours
       hintSeen: false,
       ...readJSON(LS.prefs, {}),
     };

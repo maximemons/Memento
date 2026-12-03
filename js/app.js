@@ -1,7 +1,8 @@
 /**
  * Memento — application.
  *
- * Quatre échelles, de la plus large à la plus proche :
+ * Cinq échelles, de la plus large à la plus proche :
+ *   jours    → 80 ans jour par jour depuis la naissance (≈ 29 220 cases, dessinées sur un canvas)
  *   vie      → 80 ans × 52 semaines depuis la naissance
  *   annees   → 80 cases, une par année de vie
  *   semaines → l'année en cours, semaine ISO par semaine (vue par défaut)
@@ -15,9 +16,14 @@ import * as T from "./time-core.js";
 const $ = (s, root = document) => root.querySelector(s);
 const store = new Store();
 
-const LEVELS = ["vie", "annees", "semaines", "mois"]; // gauche = dézoomé, droite = zoomé
-const LEVEL_NAMES = { vie: "Vie", annees: "Années", semaines: "Semaines", mois: "Mois" };
-const NEEDS_BIRTH = new Set(["vie", "annees"]);
+const LEVELS = ["jours", "vie", "annees", "semaines", "mois"]; // gauche = dézoomé, droite = zoomé
+const LEVEL_NAMES = { jours: "Vie en jours", vie: "Vie en semaines", annees: "Années", semaines: "Semaines", mois: "Mois" };
+const NEEDS_BIRTH = new Set(["jours", "vie", "annees"]);
+const CANVAS_LEVELS = new Set(["jours"]);
+
+/* Vue « jours » : chaque année de vie = une bande de 3 lignes × 122 jours (366 emplacements). */
+const JOURS_COLS = 122;
+const JOURS_ROWS = 3;
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -191,6 +197,46 @@ function buildVie(now, b) {
   };
 }
 
+function buildJours(now, b) {
+  const h = lifeHeader(now, b), frac = T.dayFraction(now);
+  const cells = [];
+  const years = []; // index de la première case de chaque année de vie
+  let lived = 0;
+  let current = null;
+  for (let k = 0; k < T.LIFE_YEARS; k++) {
+    const bk = T.dayNum(T.addYears(b, k));
+    const bk1 = T.dayNum(T.addYears(b, k + 1));
+    years.push(cells.length);
+    for (let s = bk; s < bk1; s++) {
+      const st = cellState(s, s, h.t, frac);
+      if (st.state === "past") lived++;
+      else if (st.state === "now") current = { k, d: s - bk };
+      cells.push({ start: s, end: s, state: st.state, fill: st.fill, age: k, d: s - bk });
+    }
+  }
+  const total = cells.length;
+  const dayNo = h.t - h.span.start + 1; // aujourd'hui = ton n-ième jour
+  const nextK = (Math.floor(dayNo / 1000) + 1) * 1000;
+  const nextKDate = T.fromDayNum(h.span.start + nextK - 1);
+  const yearLen = current ? (years[current.k + 1] ?? total) - years[current.k] : 0;
+  return {
+    canvas: true,
+    kicker: "La vie · 80 ans en jours",
+    headline: `${T.n(lived)} jours`, sub: `vécus sur ${T.n(total)}`,
+    progress: { value: h.value, label: `${T.pct(h.value)} des 80 ans · aujourd’hui, ton ${T.n(dayNo)}ᵉ jour` },
+    stats: [
+      [T.n(Math.max(0, total - lived - (current ? 1 : 0))), "jours jusqu’à 80 ans"],
+      current ? [`${current.d + 1}`, `jour de tes ${current.k} ${current.k > 1 ? "ans" : "an"}, sur ${yearLen}`] : ["—", "au-delà des 80 ans"],
+      [T.n(nextK - dayNo), `jours avant ton ${T.n(nextK)}ᵉ jour (${T.shortDate(nextKDate)} ${nextKDate.getFullYear()})`],
+    ],
+    years, cells,
+    kickerOf: (c) => `Jour ${T.n(c.d + 1)} de tes ${c.age} ${c.age > 1 ? "ans" : "an"}`,
+    titleOf: (c) => {
+      const s = T.longDate(T.fromDayNum(c.start));
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    },
+  };
+}
 function buildModel(lvl, now) {
   const b = birth();
   let m;
@@ -198,6 +244,7 @@ function buildModel(lvl, now) {
   else if (lvl === "mois") m = buildMois(now);
   else if (lvl === "semaines") m = buildSemaines(now);
   else if (lvl === "annees") m = buildAnnees(now, b);
+  else if (lvl === "jours") m = buildJours(now, b);
   else m = buildVie(now, b);
 
   // Jalons rattachés à leur case
@@ -226,6 +273,8 @@ function buildModel(lvl, now) {
 
 const grid = $("#grid");
 const gridWrap = $("#gridWrap");
+const canvas = $("#lifeCanvas");
+let geo = null; // géométrie du canvas, pour retrouver la case touchée
 
 function render(anim = "") {
   const now = new Date();
@@ -242,6 +291,8 @@ function render(anim = "") {
 
   if (empty) {
     grid.innerHTML = "";
+    canvas.hidden = true;
+    geo = null;
     return;
   }
 
@@ -253,6 +304,19 @@ function render(anim = "") {
   $("#stats").innerHTML = model.stats
     .map(([v, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`)
     .join("");
+
+  // Vie en jours : canvas (des dizaines de milliers de cases)
+  const useCanvas = !!model.canvas;
+  canvas.hidden = !useCanvas;
+  grid.hidden = useCanvas;
+  if (useCanvas) {
+    grid.innerHTML = "";
+    canvas.setAttribute("aria-label", `${model.headline} ${model.sub}. ${model.progress.label}`);
+    drawCanvas();
+    playAnim(canvas, anim);
+    return;
+  }
+  geo = null;
 
   // Grille
   const tag = level === "vie" ? "i" : "button";
@@ -270,13 +334,108 @@ function render(anim = "") {
   });
   grid.innerHTML = html.join("");
   grid.classList.toggle("has-labels", hasLabels);
-
-  if (anim) {
-    grid.classList.remove("anim-in", "anim-out");
-    void grid.offsetWidth;
-    grid.classList.add(anim);
-  }
+  playAnim(grid, anim);
 }
+
+function playAnim(el, anim) {
+  if (!anim) return;
+  el.classList.remove("anim-in", "anim-out");
+  void el.offsetWidth;
+  el.classList.add(anim);
+}
+
+/** Dessine la vie en jours : une bande de JOURS_ROWS × JOURS_COLS jours par année de vie. */
+function drawCanvas() {
+  if (!model?.canvas) return;
+  const W = gridWrap.clientWidth;
+  if (!W) return;
+  const css = getComputedStyle(document.documentElement);
+  const col = (v) => css.getPropertyValue(v).trim();
+
+  const labW = 24;
+  const pitch = (W - labW) / JOURS_COLS;
+  const gap = Math.max(0.5, pitch * 0.18);
+  const size = pitch - gap;
+  const yearGap = Math.max(2, pitch * 0.9);
+  const bandH = JOURS_ROWS * pitch + yearGap;
+  const H = Math.ceil(T.LIFE_YEARS * bandH);
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+
+  canvas.style.height = `${H}px`;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // Un chemin par couleur : ~29 000 rectangles dessinés en quelques millisecondes
+  const paths = { future: new Path2D(), past: new Path2D(), ms: new Path2D() };
+  let nowCell = null;
+  const { cells, years } = model;
+  for (let k = 0; k < years.length; k++) {
+    const first = years[k], next = years[k + 1] ?? cells.length;
+    const y0 = k * bandH;
+    for (let i = first; i < next; i++) {
+      const d = i - first;
+      const x = labW + (d % JOURS_COLS) * pitch;
+      const y = y0 + Math.floor(d / JOURS_COLS) * pitch;
+      const c = cells[i];
+      if (c.state === "now") nowCell = { x, y, ms: !!c.ms };
+      else paths[c.ms ? "ms" : c.state].rect(x, y, size, size);
+    }
+  }
+  ctx.fillStyle = col("--future-line"); ctx.fill(paths.future);
+  ctx.fillStyle = col("--past"); ctx.fill(paths.past);
+  ctx.fillStyle = col("--mark"); ctx.fill(paths.ms);
+
+  // Aujourd'hui : une case ambre, agrandie et cerclée pour rester visible
+  if (nowCell) {
+    const r = Math.max(3, pitch * 1.2);
+    ctx.fillStyle = "rgba(232,163,61,.28)";
+    ctx.beginPath();
+    ctx.arc(nowCell.x + size / 2, nowCell.y + size / 2, r + 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = col("--now");
+    const s2 = Math.max(size, 3);
+    ctx.fillRect(nowCell.x + size / 2 - s2 / 2, nowCell.y + size / 2 - s2 / 2, s2, s2);
+    if (nowCell.ms) {
+      ctx.strokeStyle = col("--mark");
+      ctx.lineWidth = 1;
+      ctx.strokeRect(nowCell.x + size / 2 - s2 / 2 - 1, nowCell.y + size / 2 - s2 / 2 - 1, s2 + 2, s2 + 2);
+    }
+  }
+
+  // Âges, toutes les 10 années
+  ctx.fillStyle = col("--ink-3");
+  ctx.font = `10px ${col("--font-text")}`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let k = 0; k < T.LIFE_YEARS; k += 10) ctx.fillText(String(k), labW - 6, k * bandH + (JOURS_ROWS * pitch) / 2);
+
+  geo = { labW, pitch, bandH };
+}
+
+/** Case du canvas sous un point (coordonnées écran), ou -1. */
+function canvasIndexAt(clientX, clientY) {
+  if (!geo || !model?.canvas) return -1;
+  const r = canvas.getBoundingClientRect();
+  const scale = r.width / canvas.clientWidth || 1; // au cas où la grille est en plein pincement
+  const x = (clientX - r.left) / scale, y = (clientY - r.top) / scale;
+  const k = Math.floor(y / geo.bandH);
+  if (k < 0 || k >= model.years.length) return -1;
+  const row = Math.min(JOURS_ROWS - 1, Math.floor((y - k * geo.bandH) / geo.pitch));
+  const colI = Math.floor((x - geo.labW) / geo.pitch);
+  if (colI < 0 || colI >= JOURS_COLS) return -1;
+  const first = model.years[k], next = model.years[k + 1] ?? model.cells.length;
+  const i = first + row * JOURS_COLS + colI;
+  return i < next ? i : -1;
+}
+
+let resizeRaf = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(resizeRaf);
+  resizeRaf = requestAnimationFrame(drawCanvas);
+});
 
 function renderZoombar() {
   const i = LEVELS.indexOf(level);
@@ -311,11 +470,20 @@ $("#zoomDots").addEventListener("click", (e) => {
   if (b) setLevel(b.dataset.level);
 });
 
-attachZoom($("#stage"), {
+// Pincement sur tout l'écran (sauf quand un dialogue est ouvert)
+attachZoom({
+  enabled: () => !document.querySelector("dialog[open]"),
   onZoomIn: zoomIn,
   onZoomOut: zoomOut,
-  onPreview: (s) => {
-    gridWrap.classList.add("pinching");
+  onPreview: (s, cx, cy) => {
+    if (!gridWrap.classList.contains("pinching")) {
+      // la grille grossit depuis le point entre les doigts, ramené dans la grille
+      const r = gridWrap.getBoundingClientRect();
+      const ox = Math.max(0, Math.min(r.width, cx - r.left));
+      const oy = Math.max(0, Math.min(r.height, cy - r.top));
+      gridWrap.style.transformOrigin = `${ox}px ${oy}px`;
+      gridWrap.classList.add("pinching");
+    }
     gridWrap.style.transform = `scale(${s})`;
   },
   onRelease: () => {
@@ -335,16 +503,26 @@ window.addEventListener("hashchange", () => {
 
 const cellDialog = $("#cellDialog");
 
-grid.addEventListener("click", (e) => {
-  const el = e.target.closest("[data-i]");
-  if (!el || !model) return;
-  openCell = +el.dataset.i;
+function openCellAt(i) {
+  if (!model || !model.cells[i]) return;
+  openCell = i;
   fillCellDialog(true);
   cellDialog.showModal();
+}
+
+grid.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-i]");
+  if (el) openCellAt(+el.dataset.i);
+});
+
+canvas.addEventListener("click", (e) => {
+  const i = canvasIndexAt(e.clientX, e.clientY);
+  if (i >= 0) openCellAt(i);
 });
 
 function describeState(c, now) {
   const t = T.dayNum(now);
+  if (c.state === "now" && c.start === c.end) return `<b>Aujourd’hui</b> · ${T.pct(c.fill)} de la journée écoulée`;
   if (c.state === "now") {
     const left = c.end - t;
     return `<b>En cours</b> · ${T.pct(c.fill)} écoulé${left > 0 ? ` · encore ${T.humanSpan(left)}` : " · dernier jour"}`;
@@ -364,8 +542,8 @@ function fillCellDialog(resetForm = false) {
   const c = model.cells[openCell];
   if (!c) return;
   const now = new Date();
-  $("#cellKicker").textContent = c.kicker;
-  $("#cellTitle").textContent = c.title;
+  $("#cellKicker").textContent = c.kicker ?? model.kickerOf(c);
+  $("#cellTitle").textContent = c.title ?? model.titleOf(c);
   $("#cellState").innerHTML = describeState(c, now);
   $("#cellMilestones").innerHTML = (c.ms || []).map(msItem).join("");
 

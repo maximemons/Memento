@@ -38,7 +38,8 @@
 
 *, *::before, *::after { box-sizing: inherit; }
 
-html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+/* Le pincement à deux doigts change d'échelle partout : pas de zoom natif de la page. */
+html { -webkit-text-size-adjust: 100%; background: var(--bg); touch-action: pan-x pan-y; }
 
 body {
   margin: 0;
@@ -108,7 +109,7 @@ main {
 
 /* ---------- Grille ---------- */
 
-.stage { touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.stage { user-select: none; -webkit-user-select: none; }
 .grid-wrap { transform-origin: 50% 30%; transition: transform .25s ease; }
 .grid-wrap.pinching { transition: none; }
 
@@ -119,8 +120,8 @@ main {
   align-items: center;
 }
 .grid:not(.has-labels) { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
-.grid.anim-in { animation: zoomIn .38s cubic-bezier(.2,.8,.2,1); }
-.grid.anim-out { animation: zoomOut .38s cubic-bezier(.2,.8,.2,1); }
+.grid.anim-in, .life-canvas.anim-in { animation: zoomIn .38s cubic-bezier(.2,.8,.2,1); }
+.grid.anim-out, .life-canvas.anim-out { animation: zoomOut .38s cubic-bezier(.2,.8,.2,1); }
 @keyframes zoomIn { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
 @keyframes zoomOut { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }
 
@@ -182,6 +183,9 @@ button.c:active { transform: scale(.94); }
 .lvl-vie .rl { font-size: .6rem; padding-right: 4px; height: 0; line-height: 0; overflow: visible; }
 @media (min-width: 560px) { .lvl-vie .grid { --g: 2px; } }
 
+/* Vie en jours : un canvas, une bande de 3 lignes par année */
+.life-canvas { display: block; width: 100%; cursor: pointer; }
+
 /* ---------- Vide ---------- */
 
 .empty {
@@ -223,11 +227,11 @@ button.c:active { transform: scale(.94); }
 .zoom-btn:disabled { opacity: .3; cursor: default; }
 .zoom-btn svg { width: 20px; height: 20px; }
 
-.zoom-center { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 116px; padding: 0 6px; }
-.zoom-label { font-size: .85rem; font-weight: 600; letter-spacing: .02em; }
-.zoom-dots { display: flex; gap: 4px; }
+.zoom-center { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 132px; padding: 0 6px; }
+.zoom-label { font-size: .85rem; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.zoom-dots { display: flex; gap: 2px; }
 .zoom-dots button {
-  width: 22px; height: 14px; padding: 0; border: 0; background: none; display: grid; place-items: center;
+  width: 20px; height: 14px; padding: 0; border: 0; background: none; display: grid; place-items: center;
 }
 .zoom-dots button::before {
   content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); transition: all .2s;

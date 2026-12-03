@@ -1,7 +1,7 @@
 {
   "name": "Memento",
   "short_name": "Memento",
-  "description": "Le temps qui passe, en cases : semaines de l’année, mois, années et vie entière sur 80 ans.",
+  "description": "Le temps qui passe, en cases : semaines de l’année, mois, années et vie entière sur 80 ans, en semaines ou en jours.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
@@ -19,6 +19,7 @@
   "shortcuts": [
     { "name": "Semaines de l’année", "url": "./#semaines", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Mois de l’année", "url": "./#mois", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Ma vie en semaines", "url": "./#vie", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Ma vie en semaines", "url": "./#vie", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ma vie en jours", "url": "./#jours", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

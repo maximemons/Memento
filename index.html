@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Memento</title>
-  <meta name="description" content="Le temps qui passe, en cases : semaines de l’année, mois, années et vie entière sur 80 ans.">
+  <meta name="description" content="Le temps qui passe, en cases : semaines de l’année, mois, années et vie entière sur 80 ans, en semaines ou en jours.">
   <meta name="theme-color" content="#0B0C0E">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -57,6 +57,7 @@
     <section class="stage" id="stage" aria-label="Grille">
       <div class="grid-wrap" id="gridWrap">
         <div class="grid" id="grid" role="grid"></div>
+        <canvas class="life-canvas" id="lifeCanvas" role="img" hidden></canvas>
       </div>
 
       <div class="empty" id="empty" hidden>
@@ -72,7 +73,7 @@
       <li><i class="sw mark"></i>Jalon</li>
     </ul>
 
-    <p class="hint" id="hint" hidden>Pince la grille (ou utilise − / +) pour changer d’échelle. Touche une case pour la détailler.</p>
+    <p class="hint" id="hint" hidden>Pince l’écran avec deux doigts (ou utilise − / +) pour changer d’échelle. Touche une case pour la détailler.</p>
   </main>
 
   <!-- Échelle : − dézoome (vers la vie entière), + zoome (vers les mois) -->
@@ -120,7 +121,7 @@
           <span>Date de naissance</span>
           <input type="date" id="birthInput" min="1900-01-01">
         </label>
-        <p class="muted">Sert aux vues Années et Vie (80 ans). Elle reste dans ce navigateur : rien n’est envoyé sur Internet.</p>
+        <p class="muted">Sert aux vues Années, Vie en semaines et Vie en jours (80 ans). Elle reste dans ce navigateur : rien n’est envoyé sur Internet.</p>
       </section>
 
       <section>

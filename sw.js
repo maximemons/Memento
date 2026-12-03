@@ -3,7 +3,7 @@
  *  - Appli entière en cache : fonctionne hors ligne (tout est calculé dans le navigateur).
  *  - Polices Google : mises en cache à la première visite.
  */
-const VERSION = "memento-v1.0.0";
+const VERSION = "memento-v1.1.0";
 const SHELL = [
   "./",
   "index.html",
