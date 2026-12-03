@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Memento</title>
+  <meta name="description" content="Le temps qui passe, en cases : semaines de l’année, mois, années et vie entière sur 80 ans.">
+  <meta name="theme-color" content="#0B0C0E">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Memento">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Icônes réutilisées -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  </svg>
+
+  <header class="top">
+    <a class="brand" href="#semaines" aria-label="Memento, accueil">
+      <img src="favicon.svg" alt="" width="28" height="28">
+      <span>Memento</span>
+    </a>
+    <button class="icon-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-label="Réglages">
+      <svg aria-hidden="true"><use href="#i-gear"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <section class="summary" aria-live="polite">
+      <p class="kicker" id="kicker"></p>
+      <h1 class="headline"><span id="headline"></span> <small id="headlineSub"></small></h1>
+
+      <div class="progress" id="progress">
+        <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        <p class="progress-label" id="progressLabel"></p>
+      </div>
+
+      <dl class="stats" id="stats"></dl>
+    </section>
+
+    <section class="stage" id="stage" aria-label="Grille">
+      <div class="grid-wrap" id="gridWrap">
+        <div class="grid" id="grid" role="grid"></div>
+      </div>
+
+      <div class="empty" id="empty" hidden>
+        <p>Pour voir ta vie en cases, Memento a besoin de ta date de naissance.<br>Elle reste dans ce navigateur.</p>
+        <button class="btn" type="button" id="emptyBirth">Saisir ma date de naissance</button>
+      </div>
+    </section>
+
+    <ul class="legend" aria-label="Légende">
+      <li><i class="sw past"></i>Écoulé</li>
+      <li><i class="sw now"></i>En cours</li>
+      <li><i class="sw future"></i>À venir</li>
+      <li><i class="sw mark"></i>Jalon</li>
+    </ul>
+
+    <p class="hint" id="hint" hidden>Pince la grille (ou utilise − / +) pour changer d’échelle. Touche une case pour la détailler.</p>
+  </main>
+
+  <!-- Échelle : − dézoome (vers la vie entière), + zoome (vers les mois) -->
+  <nav class="zoombar" aria-label="Échelle">
+    <button class="zoom-btn" id="zoomOut" type="button" aria-label="Dézoomer">
+      <svg aria-hidden="true"><use href="#i-minus"/></svg>
+    </button>
+    <div class="zoom-center">
+      <span class="zoom-label" id="zoomLabel">Semaines</span>
+      <span class="zoom-dots" id="zoomDots" role="tablist"></span>
+    </div>
+    <button class="zoom-btn" id="zoomIn" type="button" aria-label="Zoomer">
+      <svg aria-hidden="true"><use href="#i-plus"/></svg>
+    </button>
+  </nav>
+
+  <!-- Détail d'une case -->
+  <dialog id="cellDialog" aria-labelledby="cellTitle">
+    <div class="dialog-body">
+      <button class="dialog-close" type="button" data-close aria-label="Fermer">×</button>
+      <p class="kicker" id="cellKicker"></p>
+      <h2 id="cellTitle"></h2>
+      <p class="cell-state" id="cellState"></p>
+
+      <section>
+        <h3>Jalons</h3>
+        <ul class="ms-list" id="cellMilestones"></ul>
+        <form class="ms-form" id="msForm" autocomplete="off">
+          <input type="date" id="msDate" required aria-label="Date du jalon">
+          <input type="text" id="msLabel" maxlength="80" placeholder="Nom du jalon" required aria-label="Nom du jalon">
+          <button class="btn small" type="submit">Ajouter</button>
+        </form>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Réglages -->
+  <dialog id="settingsDialog" aria-labelledby="setTitle">
+    <div class="dialog-body">
+      <button class="dialog-close" type="button" data-close aria-label="Fermer">×</button>
+      <h2 id="setTitle">Réglages</h2>
+
+      <section>
+        <label class="field" for="birthInput">
+          <span>Date de naissance</span>
+          <input type="date" id="birthInput" min="1900-01-01">
+        </label>
+        <p class="muted">Sert aux vues Années et Vie (80 ans). Elle reste dans ce navigateur : rien n’est envoyé sur Internet.</p>
+      </section>
+
+      <section>
+        <h3>Tous les jalons</h3>
+        <ul class="ms-list" id="allMilestones"></ul>
+      </section>
+
+      <section>
+        <h3>Sauvegarde</h3>
+        <p class="muted" style="margin-top:0">Les données vivent dans le cache du navigateur. Exporte-les pour les garder ou les passer sur un autre appareil.</p>
+        <div class="row">
+          <button class="btn small ghost" id="exportBtn" type="button">Exporter</button>
+          <label class="btn small ghost" for="importInput">Importer</label>
+          <input type="file" id="importInput" accept="application/json,.json" hidden>
+        </div>
+      </section>
+
+      <section>
+        <p class="muted" style="margin-top:0">Supprime la date de naissance, les jalons et les réglages gardés sur cet appareil.</p>
+        <button class="btn danger small" id="wipeLocal" type="button">Effacer les données de cet appareil</button>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Premier lancement -->
+  <dialog id="welcomeDialog" aria-labelledby="welTitle">
+    <form class="dialog-body" id="welcomeForm" method="dialog">
+      <img src="favicon.svg" alt="" width="44" height="44">
+      <h2 id="welTitle">Bienvenue dans Memento</h2>
+      <p class="muted">Le temps qui passe, en cases. Pour situer ta vie sur 80 ans, indique ta date de naissance — tu pourras la changer à tout moment depuis les réglages.</p>
+      <label class="field" for="welcomeBirth">
+        <span>Date de naissance</span>
+        <input type="date" id="welcomeBirth" min="1900-01-01">
+      </label>
+      <div class="row">
+        <button class="btn" type="submit" value="ok">Commencer</button>
+        <button class="btn ghost" type="submit" value="later">Plus tard</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
